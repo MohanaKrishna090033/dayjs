@@ -70,6 +70,22 @@ export default (o, c, d) => {
   // offset we'll pick in ambiguous cases (e.g. there are two 3 AMs b/c Fallback DST)
   // https://github.com/moment/luxon/blob/master/src/datetime.js#L76
   const fixOffset = (localTS, o0, tz) => {
+    // Check offsets around the local date so overlap resolution does not depend
+    // on the current date's offset. When both candidates are valid, the larger
+    // offset is the earlier instance of the repeated local time.
+    const offsets = [
+      o0,
+      tzOffset(localTS - (24 * 60 * 60 * 1000), tz),
+      tzOffset(localTS + (24 * 60 * 60 * 1000), tz)
+    ].filter((offset, index, all) => all.indexOf(offset) === index)
+    const validOffsets = offsets.filter(offset => (
+      tzOffset(localTS - (offset * 60 * 1000), tz) === offset
+    ))
+    if (validOffsets.length > 1) {
+      const offset = Math.max(...validOffsets)
+      return [localTS - (offset * 60 * 1000), offset]
+    }
+
     // Our UTC time is just a guess because our offset is just a guess
     let utcGuess = localTS - (o0 * 60 * 1000)
     // Test whether the zone matches the offset for this ts

@@ -487,6 +487,29 @@ describe('DST edge cases vs moment', () => {
     })
   })
 
+  it('resolves the overlap to the earlier instance regardless of today', () => {
+    ['2012-01-15T12:00:00Z', '2012-07-15T12:00:00Z'].forEach((today) => {
+      MockDate.set(today)
+      const repeatedTimes = ['01:00', '01:30', '01:59']
+      repeatedTimes.forEach((time) => {
+        const d = dayjs.tz(`2012-11-04 ${time}`, NY)
+        expect(d.format('Z')).toBe('-04:00')
+      })
+      expect(dayjs.tz('2012-11-04 00:59', NY).format('Z')).toBe('-04:00')
+      expect(dayjs.tz('2012-11-04 02:00', NY).format('Z')).toBe('-05:00')
+
+      const lordHowe = 'Australia/Lord_Howe'
+      matchMoment(
+        dayjs.tz('2024-04-07 01:45', lordHowe),
+        moment.tz('2024-04-07 01:45', lordHowe)
+      )
+      matchMoment(
+        dayjs.tz('2024-10-06 02:15', lordHowe),
+        moment.tz('2024-10-06 02:15', lordHowe)
+      )
+    })
+  })
+
   it('keeps the two 01:30 instants distinct when converting', () => {
     matchMoment(
       dayjs('2012-11-04T05:30:00.000Z').tz(NY),
